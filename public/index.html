@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Haggle — Agent-to-Agent Commerce</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤝</text></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Header -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">🤝</div>
+          <div>
+            <h1>Haggle</h1>
+            <p class="tag">Two AIs negotiate. One deal closes. Real money settles. Fully audited.</p>
+          </div>
+        </div>
+        <div class="status">
+          <span class="pill" id="conn-pill">● connecting</span>
+          <span class="pill" id="mode-pill">settlement: —</span>
+        </div>
+      </header>
+
+      <main class="grid">
+        <!-- LEFT: intent + mandate -->
+        <section class="panel intent-panel">
+          <h2>1 · Purchase Intent + Mandate</h2>
+          <p class="hint">The human authorises a bounded spend. The BuyerAgent takes it from here.</p>
+
+          <label>What do you want to buy?</label>
+          <input id="intent" type="text" value="Buy premium wireless ANC headphones" />
+
+          <label>Keywords (agent-readable match)</label>
+          <input id="keywords" type="text" value="headphones, wireless, anc" />
+
+          <div class="row">
+            <div>
+              <label>Max unit price (₹)</label>
+              <input id="maxUnit" type="number" value="7500" />
+            </div>
+            <div>
+              <label>Total budget (₹)</label>
+              <input id="budget" type="number" value="8000" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Quantity</label>
+              <input id="qty" type="number" value="1" min="1" />
+            </div>
+            <div>
+              <label>Min merchant reputation</label>
+              <input id="minRep" type="number" step="0.01" value="0.60" />
+            </div>
+          </div>
+
+          <label class="chaos">
+            <input id="chaos" type="checkbox" />
+            <span>💥 Inject a payment failure (demo graceful recovery)</span>
+          </label>
+
+          <button id="launch" class="primary">▶ Launch Autonomous Negotiation</button>
+
+          <div class="mandate-card" id="mandate-card" hidden>
+            <div class="mandate-title">🔐 Active Spending Mandate</div>
+            <div id="mandate-body" class="mono"></div>
+          </div>
+
+          <!-- Business value -->
+          <div class="metrics" id="metrics" hidden>
+            <div class="metric">
+              <div class="metric-val" id="m-savings">₹0</div>
+              <div class="metric-label">Money saved</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="m-discount">0%</div>
+              <div class="metric-label">vs list price</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="m-rounds">0</div>
+              <div class="metric-label">Rounds to close</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="m-time">0s</div>
+              <div class="metric-label">Time to settle</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CENTER: negotiation theater -->
+        <section class="panel theater">
+          <h2>2 · Negotiation Theater <span class="live" id="live-dot" hidden>● LIVE</span></h2>
+          <div class="merchants" id="merchants"></div>
+          <div class="feed" id="feed">
+            <div class="empty">Merchant agents will appear here once discovery runs…</div>
+          </div>
+        </section>
+
+        <!-- RIGHT: guardian + settlement + proof + audit -->
+        <section class="panel side">
+          <div class="subpanel">
+            <h3>🛡️ Guardian Decisions</h3>
+            <div id="guardian" class="stack">
+              <div class="empty small">No money action attempted yet.</div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>💳 Settlement</h3>
+            <div id="settlement" class="stack">
+              <div class="empty small">Awaiting a closed deal…</div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>🧾 Money-Action Ledger <span class="chain-badge" id="ledger-badge" hidden>explainable · bounded · gated</span></h3>
+            <div id="ledger" class="stack">
+              <div class="empty small">Every money action is logged with its reason, bound and gate.</div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>📜 ProofOfDeal</h3>
+            <div id="proof" class="stack">
+              <div class="empty small">Generated on settlement.</div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>⛓️ Audit Trail <span class="chain-badge" id="chain-badge" hidden>hash-chained</span></h3>
+            <div id="audit" class="audit-log">
+              <div class="empty small">Every agent action is notarised here.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+# Render.com blueprint — one-click deploy for a live judge-clickable URL.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: haggle
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HAGGLE_SIGNING_SECRET
+        generateValue: true
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false

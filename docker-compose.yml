@@ -1,0 +1,21 @@
+services:
+  haggle:
+    build: .
+    image: haggle:latest
+    container_name: haggle
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      # Fill these to hit the real Razorpay test-mode Orders API.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-haggle-dev-webhook-secret}
+      HAGGLE_SIGNING_SECRET: ${HAGGLE_SIGNING_SECRET:-haggle-dev-signing-secret}
+    volumes:
+      # Persist the embedded store across restarts.
+      - haggle-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  haggle-data:
