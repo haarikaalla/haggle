@@ -108,11 +108,9 @@ cp .env.example .env   # then fill RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (test m
 docker compose up --build      # → http://localhost:4000
 ```
 
-### Deploy a live URL
+###  live URL
 
-`render.yaml` is a one-click [Render](https://render.com) blueprint
-(`healthCheckPath: /api/health`). Any Node host works — start command is
-`node src/server.js`.
+`https://haggle-alx4.onrender.com/
 
 ---
 
