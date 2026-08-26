@@ -94,10 +94,9 @@ Aggregates across all runs are also served live at `GET /api/metrics`.
 
 ---
 
-## Demo walk-through (5 minutes)
+## Demo walk-through 
 
 1. **Human** enters intent + mandate (max unit price, budget, min reputation).
-   Optionally tick **💥 Inject a payment failure**.
 2. **DiscoveryAgent** ranks 5 merchant agents by reputation × price.
 3. **BuyerAgent ⇄ MerchantAgents** negotiate live, round by round, each move
    carrying a rationale (LLM if configured, otherwise a deterministic template).
@@ -110,7 +109,7 @@ Aggregates across all runs are also served live at `GET /api/metrics`.
    the idempotency key prevents a double-charge. If exhausted it escalates with
    **no funds captured**.
 7. **ProofOfDeal** is minted — signed, sealed against the audit head hash.
-8. Click **🔍 Verify** (recompute signature + chain) or **💬 Explain**
+8. Click ** Verify** (recompute signature + chain) or **💬 Explain**
    (plain-English narration of the whole deal). Run `npm run verify` to watch a
    mutated audit record break the chain.
 
