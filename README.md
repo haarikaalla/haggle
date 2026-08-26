@@ -1,142 +1,130 @@
 # 🤝 Haggle
 
-> **The Trust, Negotiation and Settlement Layer for Agent-to-Agent Commerce.**
-> Two AIs negotiate. One deal closes. Real money settles. Fully audited.
+> **The trust, negotiation and settlement layer for agent-to-agent commerce.**
+> Two AIs negotiate. One deal closes. Money settles — via real Razorpay
+> test-mode orders or a built-in simulator. Every step is gated and audited.
 
-Haggle is an **agent-native marketplace protocol**. A human issues a *purchase
-intent + spending mandate*; a **BuyerAgent** discovers merchants, negotiates
-autonomously against competing **MerchantAgents**, a **GuardianAgent** gates
-every money action against the mandate, an **AuditorAgent** notarises everything
-into a tamper-evident hash chain, and a **SettlementAgent** closes the loop with
-**Razorpay** — minting a portable, independently-verifiable **ProofOfDeal**.
+[![CI](https://github.com/haarikaalla/haggle/actions/workflows/ci.yml/badge.svg)](https://github.com/haarikaalla/haggle/actions/workflows/ci.yml)
+&nbsp;·&nbsp; Razorpay Buildathon — **Track 01 (AI Growth & Agentic Commerce)**
 
-Built for the **Razorpay Buildathon** — Track 01 (AI Growth & Agentic Commerce),
-with primitives that also land Track 03 (Revenue Recovery) and Track 02 (Risk).
+**▶ Live demo: https://haggle-alx4.onrender.com** &nbsp;(free Render instance —
+first load may take ~30s to wake)
 
----
+A human issues a *purchase intent + spending mandate*. A **BuyerAgent** discovers
+merchants and negotiates autonomously against competing **MerchantAgents**; a
+**GuardianAgent** gates every money action against the mandate; an
+**AuditorAgent** notarises everything into a tamper-evident hash chain; and a
+**SettlementAgent** closes the loop with Razorpay, minting a portable,
+independently-verifiable **ProofOfDeal**.
 
-## Why this is different
-
-Most agentic-commerce demos are a chatbot that calls a checkout API. Haggle is
-the **missing trust + settlement substrate** underneath agent commerce:
-
-| Problem in A2A commerce | Haggle primitive |
-| --- | --- |
-| "Can I trust the other agent?" | **Reputation scoring** + Discovery ranking |
-| "Did the agent overspend?" | **Spending Mandate** + **GuardianAgent** gating |
-| "What actually happened?" | **Hash-chained audit ledger** (tamper-evident) |
-| "Prove this deal is real." | **ProofOfDeal** (HMAC-signed, offline-verifiable) |
-| "Where's the money?" | **SettlementAgent** → Razorpay Orders API |
-| "What if the gateway fails?" | **Resilient settlement** (retry, backoff, escalation) |
-
-Every money action is **explainable, bounded, gated and audited** — the exact
-bar in the Razorpay brief.
+📄 Depth lives in **[ARCHITECTURE.md](ARCHITECTURE.md)** (data flow + design
+rationale + AP2/ACP/x402/UAP mapping) and **[POSTMORTEM.md](POSTMORTEM.md)**
+(what broke and how it was fixed).
 
 ---
 
-## How Haggle meets the Track 01 bar
+## Meets the Track 01 bar
 
-> **The bar:** *Every money action explainable, bounded and gated. Show the audit
-> trail and one failure handled gracefully.*
+> *Every money action explainable, bounded and gated. Show the audit trail and
+> one failure handled gracefully.*
 
-| Requirement | Where it lives | Proof |
+| Requirement | Where it lives | Proof you can run |
 | --- | --- | --- |
-| **Explainable** | Money-Action Ledger — every action carries a plain-English reason | `GET /api/money-actions/:id` |
-| **Bounded** | Spending Mandate envelope (unit, budget, qty, category, reputation, velocity, expiry) | [`core/mandate.js`](src/core/mandate.js) |
-| **Gated** | GuardianAgent approves/blocks *before* any settlement | Blocks the cheapest low-rep merchant live |
-| **Audit trail** | Hash-chained, tamper-evident ledger, streamed live | `GET /api/audit/:id`, `npm run verify` |
-| **One failure handled gracefully** | SettlementAgent retries a transient gateway failure with exponential backoff, recovers, and escalates under a stopping rule if exhausted | Tick **💥 Inject a payment failure** in the UI |
-
----
-
-## Architecture
-
-```
- Human ── intent + mandate ─▶ BuyerAgent
-                                  │
-              ┌───────────────────┼───────────────────┐
-              ▼                   ▼                   ▼
-       DiscoveryAgent      Negotiation loop     GuardianAgent
-       (agent catalog)   (Buyer ⇄ Merchants)   (mandate gating)
-              │                   │                   │
-              └─────────▶ NegotiationEngine ◀─────────┘
-                                  │
-                    ┌─────────────┼─────────────┐
-                    ▼             ▼             ▼
-             SettlementAgent  AuditorAgent   ProofOfDeal
-             (Razorpay)      (hash chain)   (signed artifact)
-```
-
-- **HNP — Haggle Negotiation Protocol**: a thin, auditable envelope aligned with
-  **AP2** (mandate-scoped authority), **ACP** (agent-readable catalog), **x402**
-  (machine-native settlement trigger) and **NPCI UAP** (India rails).
-- **Deterministic negotiation brain** (monotonic time-based concession) so every
-  price move is reproducible and explainable; an **optional LLM** only decorates
-  moves with natural-language rationales.
+| **Explainable** | Money-Action Ledger — every action carries a plain-English reason | `GET /api/money-actions/:negotiationId`, `GET /api/deals/:id/explain` |
+| **Bounded** | Spending mandate (unit, budget, qty, category, reputation, velocity, expiry) | [`core/mandate.js`](src/core/mandate.js) · `npm test` |
+| **Gated** | GuardianAgent approves/blocks *before* settlement | Blocks the cheapest low-rep merchant live |
+| **Audit trail** | Hash-chained, tamper-evident ledger | `GET /api/audit/:id`, `npm run verify` |
+| **One failure handled gracefully** | SettlementAgent retries a transient failure with backoff, recovers, and an idempotency key blocks any double-charge; escalates (no charge) if exhausted | Tick **💥 Inject a payment failure** in the UI · [`tests/settlement.test.js`](tests/settlement.test.js) |
 
 ---
 
 ## Quick start
 
+Try the **[hosted demo](https://haggle-alx4.onrender.com)** directly, or run it
+locally:
+
 ```bash
 npm install
-npm start
+npm start                       # → http://localhost:4000
 ```
 
-Open **http://localhost:4000** and click **▶ Launch Autonomous Negotiation**.
+Open the app and click **▶ Launch Autonomous Negotiation**.
 
-> Runs fully **offline** with a **SIMULATED** Razorpay provider — zero keys, zero
-> native builds. Add real **test-mode** keys in `.env` to create live Razorpay orders.
+> Runs fully **offline** with a **SIMULATED** settlement provider — zero keys,
+> zero native builds. The header pill shows the live mode (`🧪 SIMULATED` vs
+> `💳 RAZORPAY TEST`). Add real **test-mode** keys to create live Razorpay
+> orders:
 
 ```bash
-cp .env.example .env   # then fill RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (test mode)
+cp .env.example .env            # fill RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (test mode)
 ```
 
 ### Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Run the server + Negotiation Theater |
+| `npm start` | Server + Negotiation Theater |
 | `npm run seed` | Re-seed the merchant marketplace |
-| `npm run verify` | Verify the latest ProofOfDeal + prove tamper-evidence |
-| `npm run benchmark` | Run N negotiations headless → measured business impact |
-| `npm test` | Unit tests: mandate rules + hash-chain tamper detection |
+| `npm run verify` | Verify a ProofOfDeal, then prove tamper-evidence (self-seeds if needed) |
+| `npm run benchmark` | Run N negotiations headless → measured impact |
+| `npm test` | 19 tests: mandate rules, hash-chain, settlement resilience, signed webhook |
 
-### Run with Docker
-
-```bash
-docker compose up --build      # → http://localhost:4000
-```
-
-###  live URL
-
-`https://haggle-alx4.onrender.com/
+Docker: `docker compose up --build` → http://localhost:4000.
+Deploy: [`render.yaml`](render.yaml) is a one-click Render blueprint
+(`healthCheckPath: /api/health`).
 
 ---
 
-## The 5-minute demo (built-in)
+## Measured impact
+
+Live snapshot from `npm run benchmark` (20 negotiations, deterministic core):
+
+```
+negotiations run     : 20
+deals closed         : 20
+deals settled        : 20 (100.0%)
+guardian gates       : 40
+guardian blocks      : 20 (50.0% of gates)   ← cheapest low-rep seller blocked every time
+settlement recoveries: 6  (transient failures auto-recovered)
+escalations          : 0  (stopping rule reached, no funds moved)
+total money saved    : ₹37,268 (avg 21.9% vs list)
+```
+
+Aggregates across all runs are also served live at `GET /api/metrics`.
+
+---
+
+## Demo walk-through (5 minutes)
 
 1. **Human** enters intent + mandate (max unit price, budget, min reputation).
-   Optionally tick **💥 Inject a payment failure** to showcase graceful recovery.
-2. **DiscoveryAgent** finds 5 merchant agents from the agent-readable catalog.
-3. **BuyerAgent ⇄ MerchantAgents** negotiate live, round by round.
-4. **GuardianAgent blocks** the *cheapest* offer — it comes from a low-reputation
-   "GreyMarket" seller below the mandate's trust floor. Price looked best; Haggle
-   protected the user anyway.
-5. **Deal closes** with a trustworthy merchant within the mandate.
-6. **Razorpay order created** (test-mode or simulated).
-7. **Settlement fails once** (injected gateway timeout) → SettlementAgent **retries
-   with backoff and recovers** on the next attempt; an idempotency key prevents any
-   double-charge. If retries were exhausted it escalates under a stopping rule with
+   Optionally tick **💥 Inject a payment failure**.
+2. **DiscoveryAgent** ranks 5 merchant agents by reputation × price.
+3. **BuyerAgent ⇄ MerchantAgents** negotiate live, round by round, each move
+   carrying a rationale (LLM if configured, otherwise a deterministic template).
+4. **GuardianAgent blocks** the *cheapest* offer — a low-reputation "GreyMarket"
+   seller below the mandate's trust floor. Price looked best; Haggle protected
+   the user anyway.
+5. **Deal closes** with a trustworthy merchant, **order created** (test-mode or
+   simulated).
+6. **Settlement fails once** (injected) → **retries with backoff and recovers**;
+   the idempotency key prevents a double-charge. If exhausted it escalates with
    **no funds captured**.
-8. **ProofOfDeal generated** — signed, sealed against the audit head hash.
-9. **Money-Action Ledger + Audit trail** stream every action, hash-chained.
-10. **Business value**: money saved, % vs list, rounds-to-close, time-to-settle
-    (and `GET /api/metrics` across all runs).
+7. **ProofOfDeal** is minted — signed, sealed against the audit head hash.
+8. Click **🔍 Verify** (recompute signature + chain) or **💬 Explain**
+   (plain-English narration of the whole deal). Run `npm run verify` to watch a
+   mutated audit record break the chain.
 
-Click **🔍 Verify** on the ProofOfDeal to recompute the signature + chain, or run
-`npm run verify` to see a mutated audit record break the chain. Run
-`npm run benchmark` for aggregate measured impact across many negotiations.
+### Screenshots
+
+> Capture these from a live run and drop them in `docs/media/` (filenames below).
+> They are not committed to keep the repo lightweight.
+
+| Moment | File |
+| --- | --- |
+| Live negotiation (rounds streaming) | `docs/media/negotiation.gif` |
+| GuardianAgent blocking GreyMarket | `docs/media/guardian-block.png` |
+| Failure injection → retry → recovery | `docs/media/settlement-recovery.gif` |
+| ProofOfDeal verify ✅ then tamper ❌ | `docs/media/proof-verify.gif` |
 
 ---
 
@@ -148,35 +136,30 @@ Click **🔍 Verify** on the ProofOfDeal to recompute the signature + chain, or 
 | `GET` | `/api/merchants` | Agent-readable catalog |
 | `GET` | `/api/negotiations/:id` | Full negotiation state + audit |
 | `GET` | `/api/deals/:id` | Deal + settlement + proof |
+| `GET` | `/api/deals/:id/explain` | Plain-English narration: mandate → negotiation → guardian → settlement → proof |
 | `GET` | `/api/proofs/:dealId` | Portable ProofOfDeal artifact |
 | `GET` | `/api/audit/:negotiationId` | Hash-chained audit + integrity |
 | `GET` | `/api/money-actions/:negotiationId` | Explainable money-action ledger |
-| `GET` | `/api/metrics` | Aggregate business impact (savings, block/settle/recovery rates) |
+| `GET` | `/api/metrics` | Aggregate impact (savings, block/settle/recovery rates) |
 | `GET` | `/api/x402/deals/:dealId` | x402: HTTP 402 + machine-readable payment requirements |
-| `POST` | `/api/webhooks/razorpay` | Signature-verified payment webhook |
-| `POST` | `/api/verify` | Independently verify a deal |
+| `POST` | `/api/webhooks/razorpay` | Signature-verified payment webhook → ledger update |
+| `POST` | `/api/verify` | Independently verify a deal (signature + chain) |
 
 Live events stream over **Socket.IO** (`haggle` channel).
 
 ---
 
-## Data model
-
-Canonical schema in [`src/db/schema.sql`](src/db/schema.sql). The runtime uses an
-embedded JSON store implementing the same collections 1:1, so it installs with no
-native build steps — swap to Postgres/SQLite by mapping each repository to a table.
-
----
-
 ## Security & trust
 
-- Spending is **bounded** by a mandate envelope; the Guardian enforces per-unit,
+- Spending is **bounded** by the mandate; the Guardian enforces per-unit,
   budget, quantity, category, reputation, velocity and expiry rules — each check
   independently pass/fail and logged.
 - The audit ledger is **tamper-evident**: `hash = sha256(prev_hash + entry)`.
-- ProofOfDeal is **HMAC-SHA256 signed** over canonical JSON; verifiable offline.
+- ProofOfDeal is **HMAC-SHA256** signed over canonical JSON; verifiable offline.
+- Razorpay webhooks are verified against the **raw** signed bytes.
 - Defense-only. No customer PII; synthetic marketplace data.
 
 ## License
 
 MIT
+

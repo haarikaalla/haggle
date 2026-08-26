@@ -142,8 +142,8 @@ export function paymentRequirements({ dealId, amountPaise }) {
     network: settlementMode === 'razorpay' ? 'razorpay-test' : 'haggle-sim',
     currency: config.razorpay.currency,
     amount_paise: amountPaise,
-    resource: `/api/x402/settle/${dealId}`,
-    description: 'Settle a Haggle agent-negotiated deal',
+    resource: `/api/x402/deals/${dealId}`,
+    description: 'Settle a Haggle agent-negotiated deal, then re-request this resource',
     mime_type: 'application/json',
   };
 }

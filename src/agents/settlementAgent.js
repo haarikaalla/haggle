@@ -196,6 +196,7 @@ export class SettlementAgent {
     });
 
     Deals.update(deal.id, { status: 'settled' });
+    Negotiations.update(this.negotiationId, { status: 'settled' });
 
     // ── Reputation flywheel ─────────────────────────────────────────────
     const repEvents = [

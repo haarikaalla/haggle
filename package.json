@@ -1,7 +1,7 @@
 {
   "name": "haggle",
   "version": "1.0.0",
-  "description": "Haggle — the Trust, Negotiation and Settlement Layer for Agent-to-Agent Commerce. Two AIs negotiate. One deal closes. Real money settles. Fully audited.",
+  "description": "Haggle — the trust, negotiation and settlement layer for agent-to-agent commerce. Two AIs negotiate, one deal closes, money settles via Razorpay test-mode orders or a built-in simulator, and every step is gated and audited.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
@@ -10,7 +10,7 @@
     "seed": "node src/db/seed.js",
     "verify": "node src/tools/verifyProof.js",
     "benchmark": "node src/tools/benchmark.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "keywords": [
     "agentic-commerce",

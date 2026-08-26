@@ -48,6 +48,8 @@ body {
   background: var(--panel);
 }
 .pill.ok { color: var(--green); border-color: rgba(34, 197, 94, 0.4); }
+.pill.live-mode { color: var(--green); border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.12); font-weight: 700; }
+.pill.sim-mode { color: #f5b301; border-color: rgba(245,179,1,0.45); background: rgba(245,179,1,0.10); font-weight: 700; }
 
 /* Layout */
 .grid { display: grid; grid-template-columns: 340px 1fr 380px; gap: 18px; align-items: start; }
@@ -196,6 +198,15 @@ body {
 .verdict { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; text-align: center; }
 .verdict.ok { background: rgba(34,197,94,0.15); color: var(--green); }
 .verdict.bad { background: rgba(255,77,109,0.15); color: var(--red); }
+
+/* Deal explanation (plain-English narration) */
+.explain { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.explain-head { font-size: 11.5px; font-weight: 700; color: var(--accent-2); line-height: 1.4; }
+.explain-step { font-size: 11px; line-height: 1.45; color: var(--text); background: var(--bg-2); border-left: 2px solid var(--accent); border-radius: 6px; padding: 6px 8px; }
+.es-stage { display: inline-block; font-family: var(--mono); font-size: 9px; text-transform: uppercase; color: var(--accent-2); background: rgba(0,229,192,0.12); padding: 1px 5px; border-radius: 4px; margin-right: 6px; }
+
+/* Reputation chip on a merchant offer line */
+.rep-chip { font-family: var(--mono); font-size: 9.5px; padding: 1px 5px; border-radius: 5px; background: rgba(124,92,255,0.16); color: var(--accent); }
 
 /* Audit */
 .audit-log { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; font-family: var(--mono); font-size: 10.5px; }

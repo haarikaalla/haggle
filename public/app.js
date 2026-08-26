@@ -25,7 +25,14 @@ socket.on('disconnect', () => {
   $('conn-pill').classList.remove('ok');
 });
 socket.on('hello', (info) => {
-  $('mode-pill').textContent = `settlement: ${info.settlement_mode}`;
+  const pill = $('mode-pill');
+  const live = info.settlement_mode === 'razorpay';
+  pill.textContent = live ? '💳 settlement: RAZORPAY TEST' : '🧪 settlement: SIMULATED';
+  pill.classList.toggle('live-mode', live);
+  pill.classList.toggle('sim-mode', !live);
+  pill.title = live
+    ? 'Real Razorpay test-mode Orders API is wired (keys present).'
+    : 'No Razorpay keys — deterministic simulated provider. Add test-mode keys in .env to create real orders.';
 });
 
 // ── Launch a negotiation ──────────────────────────────────────────────
@@ -145,7 +152,8 @@ function renderOffer(p) {
   if (p.from_role === 'buyer') {
     addFeed('buyer', '🧑‍💼', 'BuyerAgent', 'bid', `<span class="round">R${p.round}</span> Bids <span class="price">${fmtINR(p.unit_price_paise)}</span> — ${escapeHtml(p.rationale || '')}`);
   } else {
-    addFeed('merchant', '🏪', p.merchant_name, 'ask', `<span class="round">R${p.round}</span> Asks <span class="price">${fmtINR(p.unit_price_paise)}</span> — ${escapeHtml(p.rationale || '')}`);
+    const repTag = p.reputation != null ? `<span class="rep-chip" title="merchant reputation">rep ${Number(p.reputation).toFixed(2)}</span> ` : '';
+    addFeed('merchant', '🏪', p.merchant_name, 'ask', `<span class="round">R${p.round}</span> ${repTag}Asks <span class="price">${fmtINR(p.unit_price_paise)}</span> — ${escapeHtml(p.rationale || '')}`);
     const m = state.merchants[p.merchant_id];
     if (m) m.el.querySelector('.cur').textContent = fmtINR(p.unit_price_paise);
   }
@@ -266,12 +274,14 @@ function renderProof(p) {
       <div class="proof-row"><span class="k">audit head</span><span class="v">${p.audit_head_hash.slice(0, 14)}…</span></div>
       <div class="proof-actions">
         <button class="btn-sm" id="verify-btn">🔍 Verify</button>
+        <button class="btn-sm" id="explain-btn">💬 Explain</button>
         <button class="btn-sm" id="download-btn">⬇ Download</button>
       </div>
       <div id="verdict-slot"></div>
     </div>`;
 
   $('verify-btn').addEventListener('click', () => verifyDeal(p.deal_id));
+  $('explain-btn').addEventListener('click', () => explainDeal(p.deal_id));
   $('download-btn').addEventListener('click', () => downloadProof(p));
 }
 
@@ -309,6 +319,21 @@ async function verifyDeal(dealId) {
   const ok = v.signature_valid && v.audit_chain_valid && v.audit_head_matches;
   const slot = $('verdict-slot');
   slot.innerHTML = `<div class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✔ ' : '✗ '}${v.verdict}</div>`;
+}
+
+async function explainDeal(dealId) {
+  const slot = $('verdict-slot');
+  slot.innerHTML = `<div class="explain">Loading narration…</div>`;
+  try {
+    const res = await fetch(`/api/deals/${dealId}/explain`);
+    const x = await res.json();
+    const steps = (x.steps || [])
+      .map((s) => `<div class="explain-step"><span class="es-stage">${escapeHtml(s.stage)}</span>${escapeHtml(s.text)}</div>`)
+      .join('');
+    slot.innerHTML = `<div class="explain"><div class="explain-head">${escapeHtml(x.headline || '')}</div>${steps}</div>`;
+  } catch (err) {
+    slot.innerHTML = `<div class="verdict bad">✗ could not load explanation</div>`;
+  }
 }
 
 function downloadProof(p) {

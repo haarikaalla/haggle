@@ -32,10 +32,41 @@ test('blocks when unit price exceeds cap', () => {
   assert.ok(v.violations.includes('unit_price_cap'));
 });
 
+test('blocks on budget independently (unit under cap, total over budget)', () => {
+  // qty=1 keeps quantity_cap satisfied; a budget below the unit price isolates
+  // the budget rule from the unit-price and quantity rules.
+  const m = { ...baseMandate, max_unit_price_paise: 750000, budget_paise: 600000, max_quantity: 5 };
+  const v = evaluateMandate(m, { ...okCtx, unitPricePaise: 700000, quantity: 1 });
+  assert.equal(v.approved, false);
+  assert.deepEqual(v.violations, ['budget_cap']);
+});
+
+test('blocks on quantity independently (total still under budget)', () => {
+  // Large budget so only the quantity rule can fail.
+  const m = { ...baseMandate, max_quantity: 2, budget_paise: 100000000 };
+  const v = evaluateMandate(m, { ...okCtx, unitPricePaise: 100000, quantity: 3 });
+  assert.equal(v.approved, false);
+  assert.deepEqual(v.violations, ['quantity_cap']);
+});
+
+test('blocks on category mismatch independently', () => {
+  const v = evaluateMandate(baseMandate, { ...okCtx, category: 'grocery' });
+  assert.equal(v.approved, false);
+  assert.deepEqual(v.violations, ['category_allow']);
+});
+
 test('blocks a low-reputation merchant', () => {
   const v = evaluateMandate(baseMandate, { ...okCtx, merchantReputation: 0.38 });
   assert.equal(v.approved, false);
   assert.ok(v.violations.includes('min_reputation'));
+});
+
+test('blocks on velocity cap independently (budget ok, window spend over cap)', () => {
+  // Budget high enough to pass; prior window spend pushes the velocity total over.
+  const m = { ...baseMandate, budget_paise: 100000000, velocity_cap_paise: 1000000 };
+  const v = evaluateMandate(m, { ...okCtx, unitPricePaise: 700000, quantity: 1, spentSoFarPaise: 500000 });
+  assert.equal(v.approved, false);
+  assert.deepEqual(v.violations, ['velocity_cap']);
 });
 
 test('blocks on budget when quantity pushes total over cap', () => {

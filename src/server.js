@@ -19,7 +19,17 @@ seedIfEmpty();
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+// Capture the exact raw request bytes so webhook HMAC verification runs against
+// what the sender actually signed (re-serialising the parsed body can reorder
+// keys / drop whitespace and break a valid signature).
+app.use(
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString('utf8');
+    },
+  }),
+);
 app.use('/api', api);
 
 // Serve the Negotiation Theater frontend.
@@ -33,6 +43,24 @@ const io = new SocketServer(server, { cors: { origin: '*' } });
 // ── Bridge the internal event bus to Socket.IO ────────────────────────
 bus.on('event', (envelope) => {
   io.emit('haggle', envelope);
+});
+
+// ── Server-side audit log to stdout ───────────────────────────────────
+// Mirrors the money-critical lifecycle to the console so operators (and demo
+// captures) can see settlement retries, recoveries and Guardian gating without
+// opening the UI. Kept terse and money-focused.
+bus.on('event', ({ type, payload }) => {
+  if (type === 'guardian:decision') {
+    const verb = payload.approved ? 'APPROVE' : 'BLOCK';
+    console.log(`[guardian] ${verb} ${payload.merchant_name} @ ${payload.unit_price_paise}p — ${payload.reason}`);
+  } else if (type === 'settlement:update') {
+    const s = payload.stage;
+    if (s === 'order_created') console.log(`[settlement] order created via ${payload.provider}: ${payload.order_id}`);
+    else if (s === 'attempt_failed') console.log(`[settlement] attempt ${payload.attempt}/${payload.max_attempts} FAILED (${payload.code}) — ${payload.transient ? 'transient, will retry' : 'non-retryable'}`);
+    else if (s === 'retrying') console.log(`[settlement] retry attempt ${payload.attempt} after ${payload.backoff_ms}ms backoff`);
+    else if (s === 'settled') console.log(`[settlement] CAPTURED ${payload.order_id}${payload.recovered ? ` (recovered after ${payload.attempts} attempts; idempotency key blocked double-charge)` : ''}`);
+    else if (s === 'escalated') console.log(`[settlement] ESCALATED — stopping rule reached, no funds captured`);
+  }
 });
 
 io.on('connection', (socket) => {
